@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05080d">
+<title>Estudio Telepronter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#5ce1ff;--c2:rgba(92,225,255,.35);--glass:rgba(8,20,32,.55);--line:rgba(92,225,255,.28);--red:#ff3b5c;--ink:#e8f7ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05080d;color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#05080d}
+#cam.mir{transform:scaleX(-1)}
+.hud{position:fixed;inset:0;pointer-events:none}
+.hud>*{pointer-events:auto}
+/* Telepronter */
+#pr{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);width:var(--pw,92%);height:var(--ph,42%);overflow:hidden;border-radius:16px;background:rgba(3,10,18,var(--po,.45));border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:none;
+  -webkit-mask-image:linear-gradient(transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 14%,#000 86%,transparent 100%)}
+#tx{position:absolute;left:0;right:0;top:0;padding:0 6%;font:600 var(--fs,30px)/1.35 Rajdhani,Inter,sans-serif;text-align:center;white-space:pre-wrap;will-change:transform;text-shadow:0 2px 8px #000}
+#tx.mt{transform-origin:center}
+#mk{position:absolute;left:0;right:0;top:var(--ml,35%);height:0;border-top:1px dashed var(--c2);pointer-events:none}
+#mk::before,#mk::after{content:"";position:absolute;top:-7px;border:7px solid transparent}
+#mk::before{left:4px;border-left-color:var(--c)}#mk::after{right:4px;border-right-color:var(--c)}
+/* Barra superior de estado */
+#st{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--glass);border:1px solid rgba(255,59,92,.5);font:700 15px Rajdhani,sans-serif;letter-spacing:.04em;z-index:3}
+#st i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+/* Controles */
+#bar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;justify-content:space-around;background:linear-gradient(transparent,rgba(3,8,14,.85))}
+.ib{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ib svg{width:24px;height:24px;stroke:var(--c);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{background:rgba(92,225,255,.22)}
+#rec{width:78px;height:78px;border-radius:50%;border:3px solid var(--c);display:grid;place-items:center;box-shadow:0 0 0 6px rgba(92,225,255,.12),0 0 24px rgba(92,225,255,.35)}
+#rec b{width:56px;height:56px;border-radius:50%;background:var(--red);transition:.25s}
+#rec.on b{width:28px;height:28px;border-radius:7px}
+#cd{position:absolute;inset:0;display:none;place-items:center;font:700 140px Rajdhani,sans-serif;color:var(--c);text-shadow:0 0 40px rgba(92,225,255,.6);pointer-events:none}
+/* Paneles */
+.pn{position:fixed;left:0;right:0;bottom:0;max-height:82%;overflow:auto;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);background:rgba(6,16,26,.82);border-top:1px solid var(--line);border-radius:20px 20px 0 0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(105%);transition:transform .3s;z-index:5}
+.pn.op{transform:none}
+.pn h2{margin:0 0 12px;font:700 20px Rajdhani,sans-serif;letter-spacing:.05em;color:var(--c);display:flex;justify-content:space-between;align-items:center}
+textarea{width:100%;min-height:42vh;resize:vertical;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font:16px/1.5 Inter,sans-serif}
+.rw{display:grid;grid-template-columns:8.5em 1fr 3em;align-items:center;gap:10px;margin:12px 0;font-size:15px}
+.rw output{text-align:right;font:600 15px Rajdhani,sans-serif;color:var(--c)}
+input[type=range]{width:100%;accent-color:var(--c);height:32px}
+.sg{display:flex;gap:6px;flex-wrap:wrap}
+.sg button,.bt{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(92,225,255,.06);font-size:15px;min-height:44px}
+.sg button.on{background:rgba(92,225,255,.25);border-color:var(--c)}
+.bt.pr{background:var(--c);color:#04121b;font-weight:600;border-color:var(--c)}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);font-size:20px;color:var(--c)}
+.ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#rv video{width:100%;max-height:52vh;border-radius:12px;background:#000;border:1px solid var(--line)}
+.nt{font-size:13px;opacity:.7;margin:8px 0 0}
+#er{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;z-index:9}
+#er div{max-width:420px;padding:22px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted class="mir"></video>
+
+<div class="hud">
+  <div id="pr"><div id="tx"></div><div id="mk"></div></div>
+  <div id="st"><i></i><span id="tm">00:00</span></div>
+  <div id="cd"></div>
+  <div id="bar">
+    <button class="ib" id="bScript" aria-label="Guion"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></button>
+    <button class="ib" id="bPlay" aria-label="Pausar o reanudar texto"><svg viewBox="0 0 24 24" id="iPlay"><path d="M8 5l11 7-11 7z"/></svg></button>
+    <button id="rec" aria-label="Grabar"><b></b></button>
+    <button class="ib" id="bFlip" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.5-1.6M15 13a3 3 0 0 1-5.5 1.6"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg></button>
+    <button class="ib" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+</div>
+
+<section class="pn" id="pScript">
+  <h2>GUION <button class="x" data-close>&times;</button></h2>
+  <textarea id="ta" placeholder="Pegue aquí su guion, señor."></textarea>
+  <div class="ft"><button class="bt pr" data-close>Listo</button><button class="bt" id="bReset">Volver al inicio</button></div>
+</section>
+
+<section class="pn" id="pSet">
+  <h2>AJUSTES <button class="x" data-close>&times;</button></h2>
+  <div class="rw"><label for="sp">Velocidad</label><input type="range" id="sp" min="10" max="200" value="55"><output id="oSp"></output></div>
+  <div class="rw"><label for="fs">Tamaño de letra</label><input type="range" id="fs" min="18" max="72" value="32"><output id="oFs"></output></div>
+  <div class="rw"><label for="ph">Alto del texto</label><input type="range" id="ph" min="20" max="80" value="42"><output id="oPh"></output></div>
+  <div class="rw"><label for="pw">Ancho</label><input type="range" id="pw" min="50" max="100" value="92"><output id="oPw"></output></div>
+  <div class="rw"><label for="po">Fondo</label><input type="range" id="po" min="0" max="90" value="45"><output id="oPo"></output></div>
+  <div class="rw"><label for="ml">Línea guía</label><input type="range" id="ml" min="10" max="80" value="35"><output id="oMl"></output></div>
+  <p style="margin:14px 0 6px;font-size:15px">Formato del video</p>
+  <div class="sg" id="gFmt"><button data-v="v">Vertical 9:16</button><button data-v="h">Horizontal 16:9</button></div>
+  <p style="margin:14px 0 6px;font-size:15px">Calidad</p>
+  <div class="sg" id="gRes"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="2160">4K</button></div>
+  <p style="margin:14px 0 6px;font-size:15px">Opciones</p>
+  <div class="sg">
+    <button id="tMirV">Espejo cámara</button><button id="tMirT">Texto espejo</button><button id="tCd">Cuenta atrás 3 s</button><button id="tAuto">Texto arranca al grabar</button>
+  </div>
+  <p class="nt">Toque el texto para pausar. Arrástrelo para adelantar o retroceder. En computadora: barra espaciadora pausa, flechas cambian velocidad, R graba.</p>
+</section>
+
+<section class="pn" id="rv">
+  <h2>TOMA LISTA <button class="x" id="bDiscard">&times;</button></h2>
+  <video id="pv" controls playsinline></video>
+  <div class="ft">
+    <a class="bt pr" id="dl" download>Descargar</a>
+    <button class="bt" id="bShare">Compartir / Guardar</button>
+    <button class="bt" id="bAgain">Otra toma</button>
+  </div>
+  <p class="nt" id="info"></p>
+</section>
+
+<div id="er"><div><h2 style="font:700 22px Rajdhani;color:var(--c);margin:0 0 8px">SIN CÁMARA</h2><p id="erm"></p><button class="bt pr" onclick="location.reload()">Reintentar</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),cam=$('#cam'),tx=$('#tx'),pr=$('#pr'),ta=$('#ta');
+const store={get(k,d){try{const v=localStorage.getItem('tp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({sp:55,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user'},store.get('cfg',{}));
+const DEF='Buenas, aquí Mateo.\n\nHoy le voy a mostrar cómo leo el mercado antes de abrir una sola operación.\n\nPrimero: el contexto. ¿Dónde estamos respecto al máximo y mínimo del día anterior?\n\nSegundo: la liquidez. El precio no se mueve al azar; va a buscar órdenes.\n\nTercero: la paciencia. La entrada buena casi nunca es la primera.\n\nSi esto le sirvió, guárdelo y sígame para más.';
+ta.value=store.get('script',DEF);
+let stream=null,rec=null,chunks=[],pos=0,playing=false,last=0,t0=0,tick=null,blob=null;
+
+function save(){store.set('cfg',S)}
+function apply(){
+  const r=document.documentElement.style;
+  r.setProperty('--fs',S.fs+'px');r.setProperty('--ph',S.ph+'%');r.setProperty('--pw',S.pw+'%');r.setProperty('--po',S.po/100);r.setProperty('--ml',S.ml+'%');
+  for(const k of ['sp','fs','ph','pw','po','ml']){$('#'+k).value=S[k];$('#o'+k[0].toUpperCase()+k.slice(1)).textContent=S[k]}
+  cam.classList.toggle('mir',S.mirV&&S.facing==='user');
+  $('#tMirV').classList.toggle('on',S.mirV);$('#tMirT').classList.toggle('on',S.mirT);$('#tCd').classList.toggle('on',S.cd);$('#tAuto').classList.toggle('on',S.auto);
+  for(const b of document.querySelectorAll('#gFmt button'))b.classList.toggle('on',b.dataset.v===S.fmt);
+  for(const b of document.querySelectorAll('#gRes button'))b.classList.toggle('on',b.dataset.v===S.res);
+  render();
+}
+function render(){
+  tx.textContent=ta.value;
+  const base=pr.clientHeight*S.ml/100;
+  tx.style.transform=`translateY(${base-pos}px)`+(S.mirT?' scaleX(-1)':'');
+}
+function setPlay(p){
+  playing=p;last=performance.now();
+  $('#iPlay').innerHTML=p?'<path d="M8 5v14M16 5v14"/>':'<path d="M8 5l11 7-11 7z"/>';
+  $('#bPlay').classList.toggle('on',p);
+}
+function loop(now){
+  if(playing){pos+=S.sp*(now-last)/1000;const max=tx.scrollHeight;if(pos>max){pos=max;setPlay(false)}render()}
+  last=now;requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+async function startCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const h=+S.res,w=Math.round(h*16/9),v=S.fmt==='v';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:S.facing,width:{ideal:v?h:w},height:{ideal:v?w:h},frameRate:{ideal:30}},
+      audio:{echoCancellation:true,noiseSuppression:true}
+    });
+    cam.srcObject=stream;$('#er').style.display='none';
+  }catch(e){
+    $('#erm').textContent=!window.isSecureContext?'Esta página necesita abrirse desde una dirección https para usar la cámara.':'No se pudo acceder a la cámara o al micrófono ('+e.name+'). Revise los permisos del navegador.';
+    $('#er').style.display='grid';
+  }
+  apply();
+}
+function pickType(){
+  const opts=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return opts.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+}
+const fmtT=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+async function countdown(){
+  if(!S.cd)return;const c=$('#cd');c.style.display='grid';
+  for(let i=3;i>0;i--){c.textContent=i;await new Promise(r=>setTimeout(r,1000))}
+  c.style.display='none';
+}
+async function startRec(){
+  if(!stream)return;
+  close();pos=0;render();
+  $('#rec').classList.add('on');
+  await countdown();
+  const type=pickType();chunks=[];
+  rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:S.res==='2160'?20e6:S.res==='1080'?8e6:4e6}:undefined);
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=done;rec.start(1000);
+  if(S.auto)setPlay(true);
+  t0=Date.now();$('#st').style.display='flex';$('#tm').textContent='00:00';
+  tick=setInterval(()=>$('#tm').textContent=fmtT((Date.now()-t0)/1000),500);
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();setPlay(false);clearInterval(tick);$('#st').style.display='none';$('#rec').classList.remove('on')}
+function done(){
+  const type=rec.mimeType||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
+  blob=new Blob(chunks,{type});
+  const url=URL.createObjectURL(blob),d=new Date(),p=n=>String(n).padStart(2,'0');
+  const name=`toma_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
+  $('#pv').src=url;$('#dl').href=url;$('#dl').download=name;$('#dl').dataset.name=name;
+  $('#info').textContent=`${name} · ${(blob.size/1048576).toFixed(1)} MB · ${fmtT((Date.now()-t0)/1000)}`+(ext==='webm'?' · Formato WebM (este navegador no graba MP4).':'');
+  $('#bShare').style.display=navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type})]})?'':'none';
+  $('#rv').classList.add('op');
+}
+function close(){for(const p of document.querySelectorAll('.pn'))p.classList.remove('op')}
+function open(id){close();$(id).classList.add('op')}
+
+$('#rec').onclick=()=>rec&&rec.state==='recording'?stopRec():startRec();
+$('#bPlay').onclick=()=>setPlay(!playing);
+$('#bScript').onclick=()=>open('#pScript');
+$('#bSet').onclick=()=>open('#pSet');
+$('#bFlip').onclick=()=>{S.facing=S.facing==='user'?'environment':'user';save();startCam()};
+$('#bReset').onclick=()=>{pos=0;render()};
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
+ta.oninput=()=>{store.set('script',ta.value);render()};
+for(const k of ['sp','fs','ph','pw','po','ml'])$('#'+k).oninput=e=>{S[k]=+e.target.value;save();apply()};
+const tog=(id,k,re)=>$(id).onclick=()=>{S[k]=!S[k];save();apply();if(re)startCam()};
+tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
+$('#gFmt').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.fmt){S.fmt=v;save();startCam()}};
+$('#gRes').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.res){S.res=v;save();startCam()}};
+$('#bAgain').onclick=$('#bDiscard').onclick=()=>{close();pos=0;render()};
+$('#bShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],$('#dl').dataset.name,{type:blob.type})]})}catch(e){}};
+
+// Tocar y arrastrar el texto
+let dy=null,moved=false;
+pr.addEventListener('pointerdown',e=>{dy=e.clientY;moved=false;pr.setPointerCapture(e.pointerId)});
+pr.addEventListener('pointermove',e=>{if(dy===null)return;const d=e.clientY-dy;if(Math.abs(d)>4)moved=true;if(moved){pos=Math.max(0,pos-d);dy=e.clientY;render()}});
+pr.addEventListener('pointerup',()=>{if(!moved)setPlay(!playing);dy=null});
+pr.addEventListener('wheel',e=>{e.preventDefault();pos=Math.max(0,pos+e.deltaY);render()},{passive:false});
+
+document.addEventListener('keydown',e=>{
+  if(e.target===ta)return;
+  if(e.code==='Space'){e.preventDefault();setPlay(!playing)}
+  else if(e.key==='ArrowUp'){S.sp=Math.min(200,S.sp+5);save();apply()}
+  else if(e.key==='ArrowDown'){S.sp=Math.max(10,S.sp-5);save();apply()}
+  else if(e.key==='r'||e.key==='R')$('#rec').click();
+});
+addEventListener('resize',render);
+startCam();
+}
+</script>
+</body>
+</html>

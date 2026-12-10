@@ -13,7 +13,14 @@
 html,body{margin:0;height:100%;background:#05080d;color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #cam,#view{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#05080d}
+#view{object-fit:contain}
 #cam{opacity:0;pointer-events:none}
+#quick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;gap:10px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.seg button{min-width:44px;height:38px;padding:0 12px;font:700 15px Rajdhani,sans-serif;letter-spacing:.04em}
+.seg button.on{background:rgba(92,225,255,.28);color:#fff}
+.seg output{min-width:62px;display:grid;place-items:center;font:700 15px Rajdhani,sans-serif;color:var(--c);border-inline:1px solid var(--line)}
+#st.pz{border-color:rgba(92,225,255,.6)}#st.pz i{background:var(--c);animation:none}
 #cam.raw{opacity:1}
 #cam.mir,#view.mir{transform:scaleX(-1)}
 #ring{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border:2px solid var(--c);border-radius:50%;box-shadow:0 0 18px rgba(92,225,255,.5);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;transform:scale(1.4)}
@@ -71,11 +78,15 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
   <div id="pr"><div id="tx"></div><div id="mk"></div></div>
   <div id="st"><i></i><span id="tm">00:00</span></div>
   <div id="cd"></div>
+  <div id="quick">
+    <div class="seg" id="qFmt"><button data-v="v">9:16</button><button data-v="h">16:9</button></div>
+    <div class="seg"><button id="qSlow" aria-label="Más lento">&minus;</button><output id="qSp"></output><button id="qFast" aria-label="Más rápido">+</button></div>
+  </div>
   <div id="bar">
     <button class="ib" id="bScript" aria-label="Guion"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></button>
     <button class="ib" id="bPlay" aria-label="Pausar o reanudar texto"><svg viewBox="0 0 24 24" id="iPlay"><path d="M8 5l11 7-11 7z"/></svg></button>
     <button id="rec" aria-label="Grabar"><b></b></button>
-    <button class="ib" id="bFlip" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.5-1.6M15 13a3 3 0 0 1-5.5 1.6"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg></button>
+    <button class="ib" id="bFlip" aria-label="Cambiar cámara o pausar grabación"><svg viewBox="0 0 24 24" id="iFlip"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.5-1.6M15 13a3 3 0 0 1-5.5 1.6"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg></button>
     <button class="ib" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
 </div>
@@ -111,7 +122,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
   <div class="sg">
     <button id="tMirV">Espejo cámara</button><button id="tMirT">Texto espejo</button><button id="tCd">Cuenta atrás 3 s</button><button id="tAuto">Texto arranca al grabar</button>
   </div>
-  <p class="nt">Toque el texto para pausar. Arrástrelo para adelantar o retroceder. En computadora: barra espaciadora pausa, flechas cambian velocidad, R graba.</p>
+  <p class="nt">Toque el texto para pausar. Arrástrelo para adelantar o retroceder. Mientras graba, el botón de la cámara pasa a ser Pausa: detiene la toma y el texto, y al reanudar sigue en el mismo video. En computadora: barra espaciadora pausa el texto, flechas cambian velocidad, R graba, P pausa la grabación.</p>
 </section>
 
 <section class="pn" id="rv">
@@ -133,16 +144,16 @@ const $=s=>document.querySelector(s),cam=$('#cam'),tx=$('#tx'),pr=$('#pr'),ta=$(
 const store={get(k,d){try{const v=localStorage.getItem('tp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v))}catch(e){}}};
 const S=Object.assign({sp:55,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
 const IK=['ev','hl','sh','ct','tp'],view=$('#view');
-let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false;
+let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
 // Motor de imagen (WebGL): exposicion, reflejos, nitidez, contraste y temperatura sobre lo que se graba
 function initGL(){
   try{
     gl=view.getContext('webgl',{premultipliedAlpha:false,antialias:false});
     if(!gl)return false;
     const vs='attribute vec2 p;varying vec2 v;void main(){v=(p+1.)*.5;gl_Position=vec4(p,0,1);}';
-    const fs='precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float ev,hl,sh,ct,tp;'+
-      'void main(){vec3 c=texture2D(t,v).rgb;'+
-      'if(sh>0.){vec3 n=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb;c=c*(1.+4.*sh)-n*sh;}'+
+    const fs='precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 px,cs;uniform float ev,hl,sh,ct,tp;'+
+      'void main(){vec2 u=.5+(v-.5)*cs;vec3 c=texture2D(t,u).rgb;'+
+      'if(sh>0.){vec3 n=texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb;c=c*(1.+4.*sh)-n*sh;}'+
       'c*=ev;float l=dot(c,vec3(.299,.587,.114));float th=.6;'+
       'if(hl>0.&&l>th){float nl=th+(l-th)*(1.-.8*hl);c*=nl/max(l,.001);}'+
       'c=(c-.5)*(1.+ct)+.5;c.r*=1.+.12*tp;c.b*=1.-.12*tp;'+
@@ -156,15 +167,20 @@ function initGL(){
     const tx2=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx2);
     for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-    for(const n of ['px','ev','hl','sh','ct','tp'])U[n]=gl.getUniformLocation(pg,n);
+    for(const n of ['px','cs','ev','hl','sh','ct','tp'])U[n]=gl.getUniformLocation(pg,n);
     return true;
   }catch(e){return false}
 }
 function draw(){
   if(!glOK||cam.readyState<2||!cam.videoWidth)return;
   const w=cam.videoWidth,h=cam.videoHeight;
-  if(view.width!==w||view.height!==h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
+  // Salida con el formato elegido (9:16 o 16:9), recortando el centro de la camara
+  const fmt=lockFmt||S.fmt,sh0=Math.min(+S.res,Math.min(w,h)),lg=Math.round(sh0*16/9/2)*2,sm=Math.round(sh0/2)*2;
+  const W=fmt==='v'?sm:lg,H=fmt==='v'?lg:sm;
+  if(view.width!==W||view.height!==H){view.width=W;view.height=H;gl.viewport(0,0,W,H)}
   try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cam)}catch(e){return}
+  const va=w/h,ta=W/H;
+  gl.uniform2f(U.cs,va>ta?ta/va:1,va>ta?1:va/ta);
   gl.uniform2f(U.px,1/w,1/h);
   gl.uniform1f(U.ev,hwExp?1:Math.pow(2,S.ev/10));
   gl.uniform1f(U.hl,S.hl/100);gl.uniform1f(U.sh,S.sh/100*.8);gl.uniform1f(U.ct,S.ct/100);gl.uniform1f(U.tp,S.tp/50);
@@ -207,7 +223,8 @@ function apply(){
   for(const k of ['sp','fs','ph','pw','po','ml',...IK]){$('#'+k).value=S[k];$('#o'+k[0].toUpperCase()+k.slice(1)).textContent=k==='ev'?(S.ev>0?'+':'')+(S.ev/10).toFixed(1):S[k]}
   const m=S.mirV&&S.facing==='user';cam.classList.toggle('mir',m);view.classList.toggle('mir',m);
   $('#tMirV').classList.toggle('on',S.mirV);$('#tMirT').classList.toggle('on',S.mirT);$('#tCd').classList.toggle('on',S.cd);$('#tAuto').classList.toggle('on',S.auto);
-  for(const b of document.querySelectorAll('#gFmt button'))b.classList.toggle('on',b.dataset.v===S.fmt);
+  for(const b of document.querySelectorAll('#gFmt button,#qFmt button'))b.classList.toggle('on',b.dataset.v===S.fmt);
+  $('#qSp').textContent='Vel '+S.sp;
   for(const b of document.querySelectorAll('#gRes button'))b.classList.toggle('on',b.dataset.v===S.res);
   render();
 }
@@ -266,28 +283,62 @@ async function startRec(){
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   rec.onstop=()=>{if(src!==stream)src.getVideoTracks().forEach(t=>t.stop());done()};rec.start(1000);
   if(S.auto)setPlay(true);
-  t0=Date.now();$('#st').style.display='flex';$('#tm').textContent='00:00';
-  tick=setInterval(()=>$('#tm').textContent=fmtT((Date.now()-t0)/1000),500);
+  t0=Date.now();pausedTotal=0;paused=false;$('#st').classList.remove('pz');$('#st').style.display='flex';$('#tm').textContent='00:00';
+  tick=setInterval(()=>{if(!paused)$('#tm').textContent=fmtT(elapsed())},500);
+  recUI(true);
 }
-function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();setPlay(false);clearInterval(tick);$('#st').style.display='none';$('#rec').classList.remove('on')}
+const elapsed=()=>(Date.now()-t0-pausedTotal-(paused?Date.now()-pauseAt:0))/1000;
+const I_FLIP='<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.5-1.6M15 13a3 3 0 0 1-5.5 1.6"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/>';
+const I_PAUSE='<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+const I_RESUME='<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" style="fill:var(--red);stroke:none"/>';
+function recUI(on){
+  lockFmt=on?S.fmt:null;
+  $('#iFlip').innerHTML=on?(paused?I_RESUME:I_PAUSE):I_FLIP;
+  $('#bFlip').classList.toggle('on',on&&paused);
+  $('#qFmt').style.opacity=on?.4:1;
+}
+async function togglePause(){
+  if(!rec||rec.state==='inactive')return;
+  if(!paused){
+    if(rec.pause)try{rec.pause()}catch(e){}
+    paused=true;pauseAt=Date.now();setPlay(false);
+    $('#st').classList.add('pz');$('#tm').textContent='PAUSA '+fmtT(elapsed());recUI(true);
+  }else{
+    await countdown();
+    if(rec.resume)try{rec.resume()}catch(e){}
+    pausedTotal+=Date.now()-pauseAt;paused=false;
+    $('#st').classList.remove('pz');recUI(true);
+    if(S.auto)setPlay(true);
+  }
+}
+function stopRec(){
+  if(paused){pausedTotal+=Date.now()-pauseAt;paused=false}
+  if(rec&&rec.state!=='inactive'){if(rec.state==='paused'&&rec.resume)try{rec.resume()}catch(e){}rec.stop()}
+  setPlay(false);clearInterval(tick);$('#st').style.display='none';$('#st').classList.remove('pz');$('#rec').classList.remove('on');recUI(false);
+}
 function done(){
   const type=rec.mimeType||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
   blob=new Blob(chunks,{type});
   const url=URL.createObjectURL(blob),d=new Date(),p=n=>String(n).padStart(2,'0');
   const name=`toma_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
   $('#pv').src=url;$('#dl').href=url;$('#dl').download=name;$('#dl').dataset.name=name;
-  $('#info').textContent=`${name} · ${(blob.size/1048576).toFixed(1)} MB · ${fmtT((Date.now()-t0)/1000)}`+(ext==='webm'?' · Formato WebM (este navegador no graba MP4).':'');
+  $('#info').textContent=`${name} · ${(blob.size/1048576).toFixed(1)} MB · ${fmtT(elapsed())}`+(ext==='webm'?' · Formato WebM (este navegador no graba MP4).':'');
   $('#bShare').style.display=navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type})]})?'':'none';
   $('#rv').classList.add('op');
 }
 function close(){for(const p of document.querySelectorAll('.pn'))p.classList.remove('op')}
 function open(id){close();$(id).classList.add('op')}
 
-$('#rec').onclick=()=>rec&&rec.state==='recording'?stopRec():startRec();
+const recording=()=>rec&&rec.state!=='inactive';
+$('#rec').onclick=()=>recording()?stopRec():startRec();
 $('#bPlay').onclick=()=>setPlay(!playing);
 $('#bScript').onclick=()=>open('#pScript');
 $('#bSet').onclick=()=>open('#pSet');
-$('#bFlip').onclick=()=>{S.facing=S.facing==='user'?'environment':'user';save();startCam()};
+$('#bFlip').onclick=()=>{if(recording())return togglePause();S.facing=S.facing==='user'?'environment':'user';save();startCam()};
+const setFmt=v=>{if(v&&v!==S.fmt&&!recording()){S.fmt=v;save();startCam()}};
+$('#qFmt').onclick=e=>setFmt(e.target.dataset.v);
+const setSp=d=>{S.sp=Math.min(200,Math.max(10,S.sp+d));save();apply()};
+$('#qSlow').onclick=()=>setSp(-5);$('#qFast').onclick=()=>setSp(5);
 $('#bReset').onclick=()=>{pos=0;render()};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
 ta.oninput=()=>{store.set('script',ta.value);render()};
@@ -304,7 +355,7 @@ view.addEventListener('pointerdown',e=>{
 });
 const tog=(id,k,re)=>$(id).onclick=()=>{S[k]=!S[k];save();apply();if(re)startCam()};
 tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
-$('#gFmt').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.fmt){S.fmt=v;save();startCam()}};
+$('#gFmt').onclick=e=>setFmt(e.target.dataset.v);
 $('#gRes').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.res){S.res=v;save();startCam()}};
 $('#bAgain').onclick=$('#bDiscard').onclick=()=>{close();pos=0;render()};
 $('#bShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],$('#dl').dataset.name,{type:blob.type})]})}catch(e){}};
@@ -319,9 +370,10 @@ pr.addEventListener('wheel',e=>{e.preventDefault();pos=Math.max(0,pos+e.deltaY);
 document.addEventListener('keydown',e=>{
   if(e.target===ta)return;
   if(e.code==='Space'){e.preventDefault();setPlay(!playing)}
-  else if(e.key==='ArrowUp'){S.sp=Math.min(200,S.sp+5);save();apply()}
-  else if(e.key==='ArrowDown'){S.sp=Math.max(10,S.sp-5);save();apply()}
+  else if(e.key==='ArrowUp')setSp(5);
+  else if(e.key==='ArrowDown')setSp(-5);
   else if(e.key==='r'||e.key==='R')$('#rec').click();
+  else if(e.key==='p'||e.key==='P'){if(recording())togglePause()}
 });
 addEventListener('resize',render);
 if(glOK)pump();

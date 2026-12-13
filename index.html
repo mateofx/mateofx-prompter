@@ -99,6 +99,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
     <div class="seg"><button id="qSlow" aria-label="Más lento">&minus;</button><output id="qSp"></output><button id="qFast" aria-label="Más rápido">+</button></div>
     <div class="seg" id="qCola" style="display:none"><button id="qPrev" aria-label="Guion anterior">&#9664;</button><output id="qNum"></output><button id="qNext" aria-label="Siguiente guion">&#9654;</button></div>
     <div class="seg"><button id="qCam" aria-label="Restablecer cámara">&#10227; Cámara</button></div>
+    <div class="seg" id="qRetry" style="display:none"><button id="bRetry" aria-label="Reintentar: borra la toma y vuelve al inicio" style="color:#ff6b6b;font-weight:700">&#8635; Reintentar</button></div>
   </div>
   <div id="bar">
     <button class="ib" id="bScript" aria-label="Guion"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></button>
@@ -162,6 +163,7 @@ const $=s=>document.querySelector(s),cam=$('#cam'),tx=$('#tx'),pr=$('#pr'),ta=$(
 const store={get(k,d){try{const v=localStorage.getItem('tp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v))}catch(e){}}};
 const S=Object.assign({guides:true,sp:30,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
 S.sp=30; // velocidad por defecto fija al abrir
+S.cd=false; // graba al instante, sin cuenta 3-2-1
 const IK=['ev','hl','sh','ct','tp'],view=$('#view');
 let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
 // Motor de imagen (WebGL): exposicion, reflejos, nitidez, contraste y temperatura sobre lo que se graba
@@ -331,7 +333,7 @@ function recUI(on){
   lockFmt=on?S.fmt:null;
   $('#iFlip').innerHTML=on?(paused?I_RESUME:I_PAUSE):I_FLIP;
   $('#bFlip').classList.toggle('on',on&&paused);
-  $('#qFmt').style.opacity=on?.4:1;$('#qCam').style.opacity=on?.4:1;
+  $('#qFmt').style.opacity=on?.4:1;$('#qCam').style.opacity=on?.4:1;$('#qRetry').style.display=on?'':'none';
 }
 async function togglePause(){
   if(!rec||rec.state==='inactive')return;
@@ -353,7 +355,9 @@ function stopRec(){
   if(rec&&rec.state!=='inactive'){if(rec.state==='paused'&&rec.resume)try{rec.resume()}catch(e){}rec.stop()}
   setPlay(false);clearInterval(tick);$('#st').style.display='none';$('#st').classList.remove('pz');$('#rec').classList.remove('on');recUI(false);
 }
+let toss=false;
 async function done(){
+  if(toss){toss=false;chunks=[];pos=0;render();msg('Toma borrada · listo para grabar');return}
   const type=rec.mimeType||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
   blob=new Blob(chunks,{type});
   if(ext==='mp4'&&recDur>0){try{blob=await fixDur(blob,recDur)}catch(e){}}
@@ -417,6 +421,8 @@ const tog=(id,k,re)=>$(id).onclick=()=>{S[k]=!S[k];save();apply();if(re)startCam
 tog('#tGd','guides');tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
 $('#gFmt').onclick=e=>setFmt(e.target.dataset.v);
 $('#gRes').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.res){S.res=v;save();startCam()}};
+$('#bRetry').onclick=()=>{if(!recording())return;toss=true;stopRec()};
+function msg(s){const n=document.createElement('div');n.textContent=s;n.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);padding:12px 20px;border-radius:12px;background:rgba(10,20,30,.88);color:#5ce1ff;font:700 18px Rajdhani,sans-serif;z-index:99;pointer-events:none';document.body.appendChild(n);setTimeout(()=>n.remove(),1600)}
 $('#bAgain').onclick=$('#bDiscard').onclick=()=>{close();pos=0;render()};
 function okSaved(){const n=document.createElement('div');n.textContent='Listo ✓';n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 20px;border-radius:12px;background:rgba(6,16,26,.92);border:1px solid var(--line);color:var(--c);font:700 18px Inter,sans-serif;z-index:9';document.body.appendChild(n);setTimeout(()=>n.remove(),1500)}
 $('#bShare').onclick=async()=>{try{await navigator.share({files:[window.__tf||new File([blob],$('#dl').dataset.name,{type:blob.type})]});okSaved()}catch(e){}};

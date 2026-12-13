@@ -81,6 +81,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
   <div id="quick">
     <div class="seg" id="qFmt"><button data-v="v">9:16</button><button data-v="h">16:9</button></div>
     <div class="seg"><button id="qSlow" aria-label="Más lento">&minus;</button><output id="qSp"></output><button id="qFast" aria-label="Más rápido">+</button></div>
+    <div class="seg"><button id="qCam" aria-label="Restablecer cámara">&#10227; Cámara</button></div>
   </div>
   <div id="bar">
     <button class="ib" id="bScript" aria-label="Guion"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></button>
@@ -200,6 +201,8 @@ function readCaps(){
   canPoi=!!caps.pointsOfInterest;
   focusCont=Array.isArray(caps.focusMode)&&caps.focusMode.includes('continuous');
   if(focusCont)track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  // Zoom al minimo (lo mas abierto posible) cuando el telefono lo permite
+  if(caps.zoom&&track)track.applyConstraints({advanced:[{zoom:caps.zoom.min}]}).catch(()=>{});
   applyHW();
 }
 function applyHW(){
@@ -305,7 +308,7 @@ function recUI(on){
   lockFmt=on?S.fmt:null;
   $('#iFlip').innerHTML=on?(paused?I_RESUME:I_PAUSE):I_FLIP;
   $('#bFlip').classList.toggle('on',on&&paused);
-  $('#qFmt').style.opacity=on?.4:1;
+  $('#qFmt').style.opacity=on?.4:1;$('#qCam').style.opacity=on?.4:1;
 }
 async function togglePause(){
   if(!rec||rec.state==='inactive')return;
@@ -367,6 +370,8 @@ const setFmt=v=>{if(v&&v!==S.fmt&&!recording()){S.fmt=v;save();startCam()}};
 $('#qFmt').onclick=e=>setFmt(e.target.dataset.v);
 const setSp=d=>{S.sp=Math.min(200,Math.max(10,S.sp+d));save();apply()};
 $('#qSlow').onclick=()=>setSp(-5);$('#qFast').onclick=()=>setSp(5);
+// Restablecer la camara sin recargar la pagina (no vuelve a pedir permisos)
+$('#qCam').onclick=async()=>{if(recording())return;const b=$('#qCam');b.style.opacity=.4;await startCam();b.style.opacity=1;const n=document.createElement('div');n.textContent='Cámara restablecida';n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:12px;background:rgba(6,16,26,.92);border:1px solid var(--line);color:var(--c);font:600 16px Inter,sans-serif;z-index:9';document.body.appendChild(n);setTimeout(()=>n.remove(),1800)};
 $('#bReset').onclick=()=>{pos=0;render()};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
 ta.oninput=()=>{store.set('script',ta.value);render()};

@@ -68,16 +68,18 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 #gd{position:fixed;pointer-events:none;z-index:0;display:none;transition:opacity .3s;font:600 11.5px Inter,sans-serif;text-shadow:0 1px 3px #000}
 #gd.rec{opacity:.35}
 #gd>div{position:absolute;left:0;right:0}
-#gd .ig1{top:0;height:12%;background:rgba(255,59,92,.14)}
-#gd .ig2{bottom:0;height:20%;background:rgba(255,59,92,.14)}
-#gd .ig3{left:auto;right:0;top:55%;height:25%;width:14%;background:rgba(255,59,92,.14)}
-#gd .box{top:12%;height:17%;background:rgba(92,170,255,.12);border-top:1px dashed rgba(120,190,255,.6);border-bottom:1px dashed rgba(120,190,255,.6)}
-#gd .face{left:27%;right:27%;top:30%;height:27%;border:2px dashed rgba(92,225,255,.85);border-radius:46% 46% 40% 40%}
-#gd .eye{top:40%;left:22%;right:22%;border-top:1px solid rgba(92,225,255,.55)}
-#gd .sub{top:62%;height:13%;background:rgba(255,210,122,.13);border-top:1px dashed rgba(255,210,122,.7);border-bottom:1px dashed rgba(255,210,122,.7)}
-#gd span{position:absolute;left:8px;top:50%;transform:translateY(-50%);white-space:nowrap}
+#gd .ig1{top:0;height:10%;background:rgba(255,59,92,.14)}
+#gd .ig2{bottom:0;height:15%;background:rgba(255,59,92,.14)}
+#gd .ig3{left:auto;right:0;top:50%;height:35%;width:12%;background:rgba(255,59,92,.12)}
+#gd .box{top:10.5%;height:21%;left:17%;right:17%;background:rgba(92,170,255,.10);border:1px dashed rgba(120,190,255,.65);border-radius:10px}
+#gd .face{left:26%;right:26%;top:34%;height:36%;border:2px dashed rgba(92,225,255,.85);border-radius:48% 48% 42% 42%}
+#gd .eye{top:54%;left:20%;right:20%;border-top:1px solid rgba(92,225,255,.6)}
+#gd .mid{top:31.5%;height:45%;left:50%;right:auto;width:0;border-left:1px dashed rgba(92,225,255,.45)}
+#gd .sub{top:77%;height:7%;left:12%;right:12%;background:rgba(255,210,122,.12);border:1px dashed rgba(255,210,122,.7);border-radius:8px}
+#gd span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
 #gd .ig1 span,#gd .ig2 span{color:#ff9aa8}#gd .box span{color:#9cc8ff}#gd .sub span{color:#ffd27a}
-#gd .face span{left:50%;top:auto;bottom:-20px;transform:translateX(-50%);color:#7fe6ff}
+#gd .face span{top:auto;bottom:6px;transform:translateX(-50%);color:#7fe6ff}
+#gd .eye span{left:auto;right:-4px;top:-9px;transform:translateX(100%);color:#7fe6ff;font-size:10.5px}
 #er{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;z-index:9}
 #er div{max-width:420px;padding:22px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
 </style>
@@ -86,7 +88,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 <video id="cam" autoplay playsinline muted class="mir"></video>
 <canvas id="view" class="mir"></canvas>
 <div id="ring"></div>
-<div id="gd"><div class="ig1"><span>Instagram tapa</span></div><div class="box"><span>Zona de recuadros</span></div><div class="face"><span>Tu cara aquí</span></div><div class="eye"></div><div class="sub"><span>Subtítulos (pecho)</span></div><div class="ig3"></div><div class="ig2"><span>Instagram tapa</span></div></div>
+<div id="gd"><div class="ig1"><span>Instagram tapa</span></div><div class="box"><span>Recuadros</span></div><div class="mid"></div><div class="face"><span>Tu cara aquí</span></div><div class="eye"><span>ojos</span></div><div class="sub"><span>Subtítulos</span></div><div class="ig3"></div><div class="ig2"><span>Instagram tapa</span></div></div>
 
 <div class="hud">
   <div id="pr"><div id="tx"></div><div id="mk"></div></div>

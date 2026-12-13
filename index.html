@@ -65,6 +65,15 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 .ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #rv video{width:100%;max-height:52vh;border-radius:12px;background:#000;border:1px solid var(--line)}
 .nt{font-size:13px;opacity:.7;margin:8px 0 0}
+#gd{position:fixed;pointer-events:none;z-index:0;display:none;transition:opacity .3s}
+#gd.rec{opacity:.4}
+#gd i{position:absolute;left:0;right:0;background:rgba(255,59,92,.13)}
+#gd .z1{top:0;height:12%;border-bottom:1px dashed rgba(255,120,140,.45)}
+#gd .z3{bottom:0;height:20%;border-top:1px dashed rgba(255,120,140,.45)}
+#gd .z2{left:auto;right:0;top:55%;height:25%;width:16%;border-left:1px dashed rgba(255,120,140,.45)}
+#gd b{position:absolute;left:0;right:0;top:33.3%;border-top:2px dashed rgba(92,225,255,.75)}
+#gd span{position:absolute;left:10px;top:calc(33.3% + 5px);font:600 12px Inter,sans-serif;color:rgba(92,225,255,.9);text-shadow:0 1px 3px #000}
+#gd em{position:absolute;right:8px;bottom:calc(20% + 4px);font:600 11px Inter,sans-serif;font-style:normal;color:rgba(255,150,165,.9);text-shadow:0 1px 3px #000}
 #er{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;z-index:9}
 #er div{max-width:420px;padding:22px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
 </style>
@@ -73,6 +82,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 <video id="cam" autoplay playsinline muted class="mir"></video>
 <canvas id="view" class="mir"></canvas>
 <div id="ring"></div>
+<div id="gd"><i class="z1"></i><i class="z2"></i><i class="z3"></i><b></b><span>ojos en esta línea</span><em>Instagram tapa la zona roja</em></div>
 
 <div class="hud">
   <div id="pr"><div id="tx"></div><div id="mk"></div></div>
@@ -121,7 +131,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
   <div class="sg" id="gRes"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="2160">4K</button></div>
   <p style="margin:14px 0 6px;font-size:15px">Opciones</p>
   <div class="sg">
-    <button id="tMirV">Espejo cámara</button><button id="tMirT">Texto espejo</button><button id="tCd">Cuenta atrás 3 s</button><button id="tAuto">Texto arranca al grabar</button>
+    <button id="tMirV">Espejo cámara</button><button id="tMirT">Texto espejo</button><button id="tCd">Cuenta atrás 3 s</button><button id="tAuto">Texto arranca al grabar</button><button id="tGd">Guías de encuadre</button>
   </div>
   <p class="nt">Toque el texto para pausar. Arrástrelo para adelantar o retroceder. Mientras graba, el botón de la cámara pasa a ser Pausa: detiene la toma y el texto, y al reanudar sigue en el mismo video. En computadora: barra espaciadora pausa el texto, flechas cambian velocidad, R graba, P pausa la grabación.</p>
 </section>
@@ -143,7 +153,7 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 {
 const $=s=>document.querySelector(s),cam=$('#cam'),tx=$('#tx'),pr=$('#pr'),ta=$('#ta');
 const store={get(k,d){try{const v=localStorage.getItem('tp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({sp:31,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
+const S=Object.assign({guides:true,sp:31,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
 S.sp=31; // velocidad por defecto fija al abrir
 const IK=['ev','hl','sh','ct','tp'],view=$('#view');
 let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
@@ -223,7 +233,7 @@ let recDur=0,stream=null,rec=null,chunks=[],pos=0,playing=false,last=0,t0=0,tick
 function loadHash(){
   const h=new URLSearchParams(location.hash.slice(1)),g=h.get('guion');if(!g)return;
   ta.value=g;store.set('script',g);pos=0;
-  const ti=h.get('titulo');
+  const ti=h.get('titulo');store.set('meta',{t:ti||'',n:+h.get('n')||0});
   setTimeout(()=>{render();const n=document.createElement('div');n.textContent='Guion cargado'+(ti?': '+ti:'');n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:12px;background:rgba(6,16,26,.92);border:1px solid var(--line);color:var(--c);font:600 16px Inter,sans-serif;z-index:9;max-width:86%;text-align:center';document.body.appendChild(n);setTimeout(()=>n.remove(),3000)},300);
   history.replaceState(null,'',location.pathname+location.search);
 }
@@ -235,7 +245,7 @@ function apply(){
   r.setProperty('--fs',S.fs+'px');r.setProperty('--ph',S.ph+'%');r.setProperty('--pw',S.pw+'%');r.setProperty('--po',S.po/100);r.setProperty('--ml',S.ml+'%');
   for(const k of ['sp','fs','ph','pw','po','ml',...IK]){$('#'+k).value=S[k];$('#o'+k[0].toUpperCase()+k.slice(1)).textContent=k==='ev'?(S.ev>0?'+':'')+(S.ev/10).toFixed(1):S[k]}
   const m=S.mirV&&S.facing==='user';cam.classList.toggle('mir',m);view.classList.toggle('mir',m);
-  $('#tMirV').classList.toggle('on',S.mirV);$('#tMirT').classList.toggle('on',S.mirT);$('#tCd').classList.toggle('on',S.cd);$('#tAuto').classList.toggle('on',S.auto);
+  $('#tMirV').classList.toggle('on',S.mirV);$('#tMirT').classList.toggle('on',S.mirT);$('#tCd').classList.toggle('on',S.cd);$('#tAuto').classList.toggle('on',S.auto);$('#tGd').classList.toggle('on',S.guides);
   for(const b of document.querySelectorAll('#gFmt button,#qFmt button'))b.classList.toggle('on',b.dataset.v===S.fmt);
   $('#qSp').textContent='Vel '+S.sp;
   for(const b of document.querySelectorAll('#gRes button'))b.classList.toggle('on',b.dataset.v===S.res);
@@ -335,7 +345,8 @@ async function done(){
   blob=new Blob(chunks,{type});
   if(ext==='mp4'&&recDur>0){try{blob=await fixDur(blob,recDur)}catch(e){}}
   const url=URL.createObjectURL(blob),d=new Date(),p=n=>String(n).padStart(2,'0');
-  const name=`toma_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
+  const meta=store.get('meta',{}),slug=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50);
+  const name=meta.t?`${meta.n?p(meta.n)+'_':''}${slug(meta.t)}_${p(d.getHours())}${p(d.getMinutes())}.${ext}`:`toma_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
   $('#pv').src=url;$('#dl').href=url;$('#dl').download=name;$('#dl').dataset.name=name;
   $('#info').textContent=`${name} · ${(blob.size/1048576).toFixed(1)} MB · ${fmtT(recDur)}`+(ext==='webm'?' · Formato WebM (este navegador no graba MP4).':'');
   window.__tf=new File([blob],name,{type});
@@ -377,7 +388,7 @@ $('#qSlow').onclick=()=>setSp(-5);$('#qFast').onclick=()=>setSp(5);
 $('#qCam').onclick=async()=>{if(recording())return;const b=$('#qCam');b.style.opacity=.4;await startCam();b.style.opacity=1;const n=document.createElement('div');n.textContent='Cámara restablecida';n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:12px;background:rgba(6,16,26,.92);border:1px solid var(--line);color:var(--c);font:600 16px Inter,sans-serif;z-index:9';document.body.appendChild(n);setTimeout(()=>n.remove(),1800)};
 $('#bReset').onclick=()=>{pos=0;render()};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;
-ta.oninput=()=>{store.set('script',ta.value);render()};
+ta.oninput=()=>{store.set('script',ta.value);store.set('meta',{});render()};
 for(const k of ['sp','fs','ph','pw','po','ml',...IK])$('#'+k).oninput=e=>{S[k]=+e.target.value;save();apply();if(k==='ev')applyHW()};
 $('#bImgReset').onclick=()=>{for(const k of IK)S[k]=0;save();apply();applyHW()};
 // Tocar la imagen para enfocar (donde el telefono lo permite)
@@ -390,7 +401,7 @@ view.addEventListener('pointerdown',e=>{
   track.applyConstraints({advanced:[adv]}).then(()=>{if(focusCont)setTimeout(()=>track.applyConstraints({advanced:[{focusMode:'continuous',pointsOfInterest:[{x,y}]}]}).catch(()=>{}),1500)}).catch(()=>{});
 });
 const tog=(id,k,re)=>$(id).onclick=()=>{S[k]=!S[k];save();apply();if(re)startCam()};
-tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
+tog('#tGd','guides');tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
 $('#gFmt').onclick=e=>setFmt(e.target.dataset.v);
 $('#gRes').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.res){S.res=v;save();startCam()}};
 $('#bAgain').onclick=$('#bDiscard').onclick=()=>{close();pos=0;render()};
@@ -413,6 +424,12 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='p'||e.key==='P'){if(recording())togglePause()}
 });
 addEventListener('resize',render);
+// Guias de encuadre: solo en pantalla, no salen en el video
+function placeGuides(){const g=$('#gd');if(!g)return;const fmt=lockFmt||S.fmt;if(!S.guides||fmt!=='v'){g.style.display='none';return}
+  let W=view.width,H=view.height,x=0,y=0,w=innerWidth,h=innerHeight;
+  if(glOK&&W&&H){const sc=Math.min(innerWidth/W,innerHeight/H);w=W*sc;h=H*sc;x=(innerWidth-w)/2;y=(innerHeight-h)/2}
+  Object.assign(g.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});g.classList.toggle('rec',!!(rec&&rec.state!=='inactive'))}
+setInterval(placeGuides,700);addEventListener('resize',placeGuides);
 cam.addEventListener('loadedmetadata',()=>setTimeout(info,400));
 if(glOK)pump();
 startCam();

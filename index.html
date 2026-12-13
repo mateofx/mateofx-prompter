@@ -142,7 +142,8 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
 {
 const $=s=>document.querySelector(s),cam=$('#cam'),tx=$('#tx'),pr=$('#pr'),ta=$('#ta');
 const store={get(k,d){try{const v=localStorage.getItem('tp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({sp:55,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
+const S=Object.assign({sp:31,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',res:'1080',mirV:true,mirT:false,cd:true,auto:true,facing:'user',ev:0,hl:0,sh:0,ct:0,tp:0},store.get('cfg',{}));
+S.sp=31; // velocidad por defecto fija al abrir
 const IK=['ev','hl','sh','ct','tp'],view=$('#view');
 let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
 // Motor de imagen (WebGL): exposicion, reflejos, nitidez, contraste y temperatura sobre lo que se graba

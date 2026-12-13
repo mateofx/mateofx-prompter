@@ -130,8 +130,8 @@ input[type=range]{width:100%;accent-color:var(--c);height:32px}
   <h2>TOMA LISTA <button class="x" id="bDiscard">&times;</button></h2>
   <video id="pv" controls playsinline></video>
   <div class="ft">
-    <a class="bt pr" id="dl" download>Descargar</a>
-    <button class="bt" id="bShare">Compartir / Guardar</button>
+    <button class="bt pr" id="bShare" style="font-size:18px;padding:14px 22px;flex:1 1 100%">Guardar en Fotos</button>
+    <a class="bt" id="dl" download>Descargar archivo</a>
     <button class="bt" id="bAgain">Otra toma</button>
   </div>
   <p class="nt" id="info"></p>
@@ -338,7 +338,10 @@ async function done(){
   const name=`toma_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
   $('#pv').src=url;$('#dl').href=url;$('#dl').download=name;$('#dl').dataset.name=name;
   $('#info').textContent=`${name} · ${(blob.size/1048576).toFixed(1)} MB · ${fmtT(recDur)}`+(ext==='webm'?' · Formato WebM (este navegador no graba MP4).':'');
-  $('#bShare').style.display=navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type})]})?'':'none';
+  window.__tf=new File([blob],name,{type});
+  const canSh=!!(navigator.canShare&&navigator.canShare({files:[window.__tf]}));$('#bShare').style.display=canSh?'':'none';
+  // Abre la hoja del iPhone al instante para tocar "Guardar video" (si el telefono lo bloquea, queda el boton)
+  if(canSh)navigator.share({files:[window.__tf]}).then(okSaved).catch(()=>{});
   $('#rv').classList.add('op');
 }
 // Corrige la duracion del MP4 (Safari la deja vacia o en un valor absurdo)
@@ -391,7 +394,8 @@ tog('#tMirV','mirV');tog('#tMirT','mirT');tog('#tCd','cd');tog('#tAuto','auto');
 $('#gFmt').onclick=e=>setFmt(e.target.dataset.v);
 $('#gRes').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.res){S.res=v;save();startCam()}};
 $('#bAgain').onclick=$('#bDiscard').onclick=()=>{close();pos=0;render()};
-$('#bShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],$('#dl').dataset.name,{type:blob.type})]})}catch(e){}};
+function okSaved(){const n=document.createElement('div');n.textContent='Listo ✓';n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 20px;border-radius:12px;background:rgba(6,16,26,.92);border:1px solid var(--line);color:var(--c);font:700 18px Inter,sans-serif;z-index:9';document.body.appendChild(n);setTimeout(()=>n.remove(),1500)}
+$('#bShare').onclick=async()=>{try{await navigator.share({files:[window.__tf||new File([blob],$('#dl').dataset.name,{type:blob.type})]});okSaved()}catch(e){}};
 
 // Tocar y arrastrar el texto
 let dy=null,moved=false;

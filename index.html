@@ -22,6 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .seg output{min-width:62px;display:grid;place-items:center;font:700 15px Rajdhani,sans-serif;color:var(--c);border-inline:1px solid var(--line)}
 #st.pz{border-color:rgba(92,225,255,.6)}#st.pz i{background:var(--c);animation:none}
 #cam.raw{opacity:1}
+body.grabando *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #cam.mir,#view.mir{transform:scaleX(-1)}
 #ring{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border:2px solid var(--c);border-radius:50%;box-shadow:0 0 18px rgba(92,225,255,.5);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;transform:scale(1.4)}
 #ring.on{opacity:1;transform:scale(1)}
@@ -165,7 +166,7 @@ const S=Object.assign({guides:true,sp:30,fs:32,ph:42,pw:92,po:45,ml:35,fmt:'v',r
 S.sp=30; // velocidad por defecto fija al abrir
 S.cd=false; // graba al instante, sin cuenta 3-2-1
 const IK=['ev','hl','sh','ct','tp'],view=$('#view');
-let gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
+let directo=false,gl=null,glOK=false,U={},track=null,caps={},hwExp=false,canPoi=false,focusCont=false,lockFmt=null,paused=false,pausedTotal=0,pauseAt=0;
 // Motor de imagen (WebGL): exposicion, reflejos, nitidez, contraste y temperatura sobre lo que se graba
 function initGL(){
   try{
@@ -193,7 +194,7 @@ function initGL(){
   }catch(e){return false}
 }
 function draw(){
-  if(!glOK||cam.readyState<2||!cam.videoWidth)return;
+  if(directo||!glOK||cam.readyState<2||!cam.videoWidth)return;
   const w=cam.videoWidth,h=cam.videoHeight;
   // Salida con el formato elegido (9:16 o 16:9), recortando el centro de la camara
   const fmt=lockFmt||S.fmt,sh0=Math.min(+S.res,Math.min(w,h)),lg=Math.round(sh0*16/9/2)*2,sm=Math.round(sh0/2)*2;
@@ -316,10 +317,16 @@ async function startRec(){
   await countdown();
   const type=pickType();chunks=[];
   let src=stream;
-  if(glOK&&view.captureStream){src=new MediaStream([...view.captureStream(30).getVideoTracks(),...stream.getAudioTracks()])}
+  // Grabacion directa (fluida) cuando no hay ajustes de imagen y la camara ya entrega el formato elegido
+  const fmtR=lockFmt||S.fmt,vw=cam.videoWidth,vh=cam.videoHeight,want=fmtR==='v'?9/16:16/9;
+  const neutro=(hwExp||!S.ev)&&!S.hl&&!S.sh&&!S.ct&&!S.tp;
+  directo=!glOK||(neutro&&vw>0&&Math.abs(vw/vh-want)/want<0.03);
+  if(!directo&&view.captureStream){src=new MediaStream([...view.captureStream(30).getVideoTracks(),...stream.getAudioTracks()])}
+  if(directo&&glOK){cam.classList.add('raw');view.style.visibility='hidden'}
+  document.body.classList.add('grabando');
   rec=new MediaRecorder(src,type?{mimeType:type,videoBitsPerSecond:S.res==='2160'?20e6:S.res==='1080'?12e6:4e6}:undefined);
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  rec.onstop=()=>{if(src!==stream)src.getVideoTracks().forEach(t=>t.stop());done()};rec.start(1000);
+  rec.onstop=()=>{if(src!==stream)src.getVideoTracks().forEach(t=>t.stop());document.body.classList.remove('grabando');if(directo&&glOK){cam.classList.remove('raw');view.style.visibility=''}directo=false;done()};rec.start(1000);
   if(S.auto)setPlay(true);
   t0=Date.now();pausedTotal=0;paused=false;$('#st').classList.remove('pz');$('#st').style.display='flex';$('#tm').textContent='00:00';
   tick=setInterval(()=>{if(!paused)$('#tm').textContent=fmtT(elapsed())},500);
